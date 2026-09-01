@@ -1,16 +1,18 @@
 import 'dart:convert';
 
 class Venda {
-  final String id;
+  final String? id;
   final double valor;
   final DateTime data;
-  final String categoria;
+  final String? categoria;
+  final String? descricao;
 
   Venda({
-    required this.id,
+    this.id,
     required this.valor,
     required this.data,
-    this.categoria = 'Armação',
+    this.categoria,
+    this.descricao,
   });
 
   Map<String, dynamic> toMap() {
@@ -19,15 +21,17 @@ class Venda {
       'valor': valor,
       'data': data.toIso8601String(),
       'categoria': categoria,
+      'descricao': descricao,
     };
   }
 
   factory Venda.fromMap(Map<String, dynamic> map) {
     return Venda(
-      id: map['id'] ?? '',
+      id: map['id'] as String?,
       valor: (map['valor'] as num).toDouble(),
-      data: DateTime.parse(map['data']),
-      categoria: map['categoria'] ?? 'Geral',
+      data: DateTime.parse(map['data'] as String),
+      categoria: map['categoria'] as String?,
+      descricao: map['descricao'] as String?,
     );
   }
 

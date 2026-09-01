@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/venda.dart';
+
+import '../main.dart';
+import 'goals_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -9,99 +13,281 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final _bronzeController = TextEditingController();
-  final _prataController = TextEditingController();
-  final _ouroController = TextEditingController();
+  bool _isDarkMode = false;
 
   @override
   void initState() {
     super.initState();
-    _carregarMetas();
+    _carregarTema();
   }
 
-  // Busca as metas salvas ou carrega os valores padrão
-  Future<void> _carregarMetas() async {
+  Future<void> _carregarTema() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
-      _bronzeController.text = (prefs.getDouble('metaBronze') ?? 42500.0)
-          .toString();
-      _prataController.text = (prefs.getDouble('metaPrata') ?? 51000.0)
-          .toString();
-      _ouroController.text = (prefs.getDouble('metaOuro') ?? 55250.0)
-          .toString();
+      _isDarkMode = prefs.getBool('isDarkMode') ?? false;
     });
   }
 
-  // Salva os novos valores no celular
-  Future<void> _salvarMetas() async {
+  Future<void> _alternarTema(bool value) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(
-      'metaBronze',
-      double.tryParse(_bronzeController.text) ?? 42500.0,
+    await prefs.setBool('isDarkMode', value);
+    setState(() {
+      _isDarkMode = value;
+    });
+    themeNotifier.value = value ? ThemeMode.dark : ThemeMode.light;
+  }
+
+  void _abrirOpcoesLimpeza() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Limpar Histórico',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Escolha o período que deseja excluir:',
+                  style: TextStyle(color: Colors.grey, fontSize: 13),
+                ),
+                const SizedBox(height: 12),
+                ListTile(
+                  leading: const Icon(Icons.today, color: Colors.blue),
+                  title: const Text('De um dia específico'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _limparPorDia();
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.calendar_month,
+                    color: Colors.orange,
+                  ),
+                  title: const Text('De um mês específico'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _limparPorMes();
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.date_range, color: Colors.purple),
+                  title: const Text('De um ano específico'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _limparPorAno();
+                  },
+                ),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.delete_forever, color: Colors.red),
+                  title: const Text(
+                    'Apagar Todo o Histórico',
+                    style: TextStyle(
+                      color: Colors.red,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _limparTudo();
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
-    await prefs.setDouble(
-      'metaPrata',
-      double.tryParse(_prataController.text) ?? 51000.0,
-    );
-    await prefs.setDouble(
-      'metaOuro',
-      double.tryParse(_ouroController.text) ?? 55250.0,
-    );
+  }
+
+  Future<void> _filtrarERemover(
+    bool Function(Venda venda) condicaoParaRemover,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    List<String> vendasString = prefs.getStringList('vendas') ?? [];
+
+    int totalAntes = vendasString.length;
+    List<Venda> lista = vendasString
+        .map((item) => Venda.fromJson(item))
+        .toList();
+
+    lista.removeWhere(condicaoParaRemover);
+
+    List<String> atualizadas = lista.map((v) => v.toJson()).toList();
+    await prefs.setStringList('vendas', atualizadas);
+
+    int removidas = totalAntes - atualizadas.length;
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Metas atualizadas com sucesso!')),
+        SnackBar(content: Text('$removidas venda(s) removida(s).')),
       );
+    }
+  }
+
+  Future<void> _limparPorDia() async {
+    DateTime? dataSelecionada = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+
+    if (dataSelecionada != null) {
+      await _filtrarERemover(
+        (v) =>
+            v.data.year == dataSelecionada.year &&
+            v.data.month == dataSelecionada.month &&
+            v.data.day == dataSelecionada.day,
+      );
+    }
+  }
+
+  Future<void> _limparPorMes() async {
+    DateTime? dataSelecionada = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+      helpText: 'Selecione qualquer dia do mês desejado',
+    );
+
+    if (dataSelecionada != null) {
+      await _filtrarERemover(
+        (v) =>
+            v.data.year == dataSelecionada.year &&
+            v.data.month == dataSelecionada.month,
+      );
+    }
+  }
+
+  Future<void> _limparPorAno() async {
+    showDialog(
+      context: context,
+      builder: (context) {
+        int anoSelecionado = DateTime.now().year;
+        return AlertDialog(
+          title: const Text('Selecionar Ano'),
+          content: SizedBox(
+            height: 200,
+            width: 300,
+            child: YearPicker(
+              firstDate: DateTime(2020),
+              lastDate: DateTime(2100),
+              selectedDate: DateTime(anoSelecionado),
+              onChanged: (DateTime dateTime) {
+                Navigator.pop(context);
+                _filtrarERemover((v) => v.data.year == dateTime.year);
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _limparTudo() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Apagar Tudo?'),
+        content: const Text(
+          'Esta ação excluirá permanentemente todas as vendas salvas.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Excluir Tudo'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('vendas');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Todo o histórico foi apagado.')),
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Configuração de Metas')),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: ListView(
-          children: [
-            TextField(
-              controller: _bronzeController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Meta Bronze (R\$)',
-                border: OutlineInputBorder(),
-              ),
+      appBar: AppBar(title: const Text('Configurações'), centerTitle: true),
+      body: ListView(
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Text(
+              'Metas',
+              style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
             ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _prataController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Meta Prata (R\$)',
-                border: OutlineInputBorder(),
-              ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.flag_outlined),
+            title: const Text('Metas e Porcentagens'),
+            subtitle: const Text('Ajuste os valores das metas e comissões'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const GoalsScreen()),
+              );
+            },
+          ),
+          const Divider(),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Text(
+              'Aparência',
+              style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
             ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _ouroController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Meta Ouro (R\$)',
-                border: OutlineInputBorder(),
-              ),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.dark_mode_outlined),
+            title: const Text('Modo Escuro'),
+            subtitle: const Text('Alternar entre tema claro e escuro'),
+            value: _isDarkMode,
+            onChanged: _alternarTema,
+          ),
+          const Divider(),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Text(
+              'Gerenciamento de Dados',
+              style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
             ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: _salvarMetas,
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-              child: const Text(
-                'Salvar Novas Metas',
-                style: TextStyle(fontSize: 16),
-              ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.delete_outline, color: Colors.red),
+            title: const Text(
+              'Limpar Histórico de Vendas',
+              style: TextStyle(color: Colors.red),
             ),
-          ],
-        ),
+            subtitle: const Text('Apagar por dia, mês, ano ou tudo'),
+            onTap: _abrirOpcoesLimpeza,
+          ),
+        ],
       ),
     );
   }

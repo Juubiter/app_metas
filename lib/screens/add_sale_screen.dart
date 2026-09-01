@@ -78,7 +78,7 @@ class _AddSaleScreenState extends State<AddSaleScreen> {
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
-              value: _categoriaSelecionada,
+              initialValue: _categoriaSelecionada,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
                 contentPadding: EdgeInsets.symmetric(
