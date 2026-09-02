@@ -434,7 +434,7 @@ class _MonthlyHistoryScreenState extends State<MonthlyHistoryScreen> {
                                 onPressed: () =>
                                     _exibirResumoCategoria(context, dadosMes),
                                 icon: const Icon(Icons.pie_chart, size: 16),
-                                label: const Text('Resumo Categorias'),
+                                label: const Text('Resumo'),
                                 style: OutlinedButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 12,
@@ -477,6 +477,13 @@ class _MonthlyHistoryScreenState extends State<MonthlyHistoryScreen> {
                                 ? venda.categoria!
                                 : 'Venda #${dadosMes.vendas.length - vIndex}';
 
+                            // Tratamento da sequência para exibir no subtítulo
+                            final String infoSequencia =
+                                (venda.sequencia != null &&
+                                    venda.sequencia!.trim().isNotEmpty)
+                                ? 'Seq: ${venda.sequencia} • '
+                                : '';
+
                             final String itemKey =
                                 venda.id ??
                                 '${venda.data.millisecondsSinceEpoch}_$vIndex';
@@ -506,7 +513,7 @@ class _MonthlyHistoryScreenState extends State<MonthlyHistoryScreen> {
                                   ),
                                 ),
                                 subtitle: Text(
-                                  '${venda.categoria ?? "Geral"} • ${DateFormat('dd/MM/yyyy HH:mm').format(venda.data)}',
+                                  '$infoSequencia${venda.categoria ?? "Geral"} • ${DateFormat('dd/MM/yyyy').format(venda.data)}',
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: isDark

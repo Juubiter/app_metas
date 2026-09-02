@@ -17,6 +17,7 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   double totalVendido = 0.0;
+  int vendasDoMes = 0; // NOVO: Variável para contar as vendas do mês
 
   double metaBronze = 42500.0;
   double metaPrata = 51000.0;
@@ -53,11 +54,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     List<String> vendasString = prefs.getStringList('vendas') ?? [];
     DateTime agora = DateTime.now();
     double somaDoMes = 0.0;
+    int contadorVendas = 0; // NOVO: Contador local
 
     for (String item in vendasString) {
       Venda v = Venda.fromJson(item);
       if (v.data.year == agora.year && v.data.month == agora.month) {
         somaDoMes += v.valor;
+        contadorVendas++; // NOVO: Incrementa a cada venda no mês
       }
     }
 
@@ -72,7 +75,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
       comissaoOuro = cOuro;
 
       totalVendido = somaDoMes;
+      vendasDoMes = contadorVendas; // NOVO: Atualiza o estado
     });
+  }
+
+  // NOVO: Cálculo do Ticket Médio
+  double get ticketMedio {
+    if (vendasDoMes > 0) {
+      return totalVendido / vendasDoMes;
+    }
+    return 0.0;
   }
 
   Color get corDoProgresso {
@@ -153,20 +165,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (projecaoFinal >= metaPrata) return const Color(0xFFC0C0C0);
     if (projecaoFinal >= metaBronze) return const Color(0xFFCD7F32);
     return Colors.grey;
-  }
-
-  double get comissaoProjetada {
-    double pct;
-    if (projecaoFinal >= metaOuro) {
-      pct = comissaoOuro;
-    } else if (projecaoFinal >= metaPrata) {
-      pct = comissaoPrata;
-    } else if (projecaoFinal >= metaBronze) {
-      pct = comissaoBronze;
-    } else {
-      pct = comissaoBase;
-    }
-    return projecaoFinal * pct;
   }
 
   // Lógica do Indicador de Ritmo
@@ -349,6 +347,76 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
               const SizedBox(height: 10),
 
+              // NOVO: Linha de Cards para Vendas e Ticket Médio
+              Row(
+                children: [
+                  Expanded(
+                    child: Card(
+                      elevation: 2,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12.0),
+                        child: Column(
+                          children: [
+                            Text(
+                              'Vendas no Mês',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDark
+                                    ? Colors.grey.shade400
+                                    : Colors.grey,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              vendasDoMes.toString(),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Card(
+                      elevation: 2,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12.0),
+                        child: Column(
+                          children: [
+                            Text(
+                              'Ticket Médio',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDark
+                                    ? Colors.grey.shade400
+                                    : Colors.grey,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _currencyFormat.format(ticketMedio),
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: isDark
+                                    ? Colors.orangeAccent
+                                    : Colors.orange.shade700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 10),
+
               // Card da Comissão Atual
               Card(
                 elevation: 2,
@@ -499,7 +567,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           child: Column(
                             children: [
                               Text(
-                                'Necessário por Dia ($diasRestantesNoMes ${diasRestantesNoMes == 1 ? 'dia' : 'dias'})',
+                                'Meta Diária ($diasRestantesNoMes ${diasRestantesNoMes == 1 ? 'dia' : 'dias'})',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: isDark
@@ -528,7 +596,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
               const SizedBox(height: 10),
 
-              // NOVO CARD: PROJEÇÃO & RITMO DO MÊS
+              // NOVO CARD: PROJEÇÃO & RITMO DO MÊS (Sem a linha da comissão projetada)
               Card(
                 elevation: 2,
                 child: Padding(
@@ -669,29 +737,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   ),
                                 ),
                               ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Divider(height: 22),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Comissão Projetada no Mês:',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: isDark
-                                  ? Colors.grey.shade300
-                                  : Colors.grey.shade700,
-                            ),
-                          ),
-                          Text(
-                            _currencyFormat.format(comissaoProjetada),
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.green,
                             ),
                           ),
                         ],

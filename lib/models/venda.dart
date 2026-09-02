@@ -6,6 +6,7 @@ class Venda {
   final DateTime data;
   final String? categoria;
   final String? descricao;
+  final String? sequencia;
 
   Venda({
     this.id,
@@ -13,6 +14,7 @@ class Venda {
     required this.data,
     this.categoria,
     this.descricao,
+    this.sequencia,
   });
 
   Map<String, dynamic> toMap() {
@@ -22,6 +24,7 @@ class Venda {
       'data': data.toIso8601String(),
       'categoria': categoria,
       'descricao': descricao,
+      'sequencia': sequencia,
     };
   }
 
@@ -32,6 +35,9 @@ class Venda {
       data: DateTime.parse(map['data'] as String),
       categoria: map['categoria'] as String?,
       descricao: map['descricao'] as String?,
+      sequencia:
+          map['sequencia']
+              as String?, // <-- Adicionado aqui para ler a sequência corretamente
     );
   }
 
